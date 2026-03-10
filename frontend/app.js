@@ -8,8 +8,13 @@ const transcriptSection  = document.getElementById('transcriptSection');
 const transcriptEl       = document.getElementById('transcript');
 const micIcon            = callBtn.querySelector('.mic-icon');
 const stopIcon           = callBtn.querySelector('.stop-icon');
+const racingToggle       = document.getElementById('racingToggle');
+const racingBadge        = document.getElementById('racingBadge');
+const metricsMode        = document.getElementById('metricsMode');
+const metricsHistory     = document.getElementById('metricsHistory');
 
 let room = null;
+racingToggle.disabled = true;
 
 // ── Call lifecycle ────────────────────────────────────────────
 callBtn.addEventListener('click', () => {
@@ -20,6 +25,7 @@ callBtn.addEventListener('click', () => {
 async function startCall() {
   setStatus('Connecting...', 'active');
   setOrbState('connecting');
+  racingToggle.disabled = true;
 
   let token, url;
   try {
@@ -38,6 +44,8 @@ async function startCall() {
   try {
     await room.connect(url, token);
     await room.localParticipant.setMicrophoneEnabled(true);
+    // Push initial racing state to agent
+    await room.localParticipant.setAttributes({ racing: racingToggle.checked ? 'true' : 'false' });
   } catch (err) {
     setStatus(`Connection failed: ${err.message}`, 'error');
     setOrbState('idle');
@@ -50,6 +58,7 @@ async function startCall() {
   micIcon.classList.add('hidden');
   stopIcon.classList.remove('hidden');
   transcriptSection.classList.remove('hidden');
+  racingToggle.disabled = false;
   setStatus('Connected — listening', 'active');
 }
 
@@ -58,6 +67,7 @@ function endCall() {
     room.disconnect();
     room = null;
   }
+  racingToggle.disabled = true;
   setOrbState('idle');
   ripple.classList.remove('active');
   micIcon.classList.remove('hidden');
@@ -67,13 +77,29 @@ function endCall() {
   setTimeout(() => { if (!room) setStatus('Click to start a call', ''); }, 2000);
 }
 
+// ── Racing toggle ─────────────────────────────────────────────
+racingToggle.addEventListener('change', async () => {
+  const on = racingToggle.checked;
+  racingBadge.textContent = on ? 'ON' : 'OFF';
+  racingBadge.className = 'toggle-badge' + (on ? ' on' : '');
+  metricsMode.textContent = on ? 'racing' : 'single model';
+  metricsMode.className = 'metrics-mode' + (on ? ' racing' : '');
+
+  if (room) {
+    try {
+      await room.localParticipant.setAttributes({ racing: on ? 'true' : 'false' });
+    } catch (err) {
+      console.warn('Failed to update racing attribute:', err);
+    }
+  }
+});
+
 // ── Room events ──────────────────────────────────────────────
 function bindRoomEvents(r) {
   r.on(RoomEvent.Disconnected, () => {
     if (room) endCall();
   });
 
-  // Agent participant joins
   r.on(RoomEvent.ParticipantConnected, (participant) => {
     if (isAgent(participant)) {
       setStatus('Agent connected', 'active');
@@ -81,33 +107,31 @@ function bindRoomEvents(r) {
     }
   });
 
-  // Handle agents already in the room
   r.remoteParticipants.forEach((participant) => {
     if (isAgent(participant)) bindAgentEvents(participant);
   });
 
-  // Agent audio track published → subscribe & play
   r.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
     if (isAgent(participant) && track.kind === Track.Kind.Audio) {
-      track.attach();  // auto-plays via <audio> element created by SDK
+      track.attach();
     }
   });
 
-  // Data messages from agent (transcripts)
   r.on(RoomEvent.DataReceived, (payload, participant) => {
     try {
       const msg = JSON.parse(new TextDecoder().decode(payload));
       if (msg.type === 'transcript') {
         appendMessage(msg.role, msg.text);
+      } else if (msg.type === 'metrics') {
+        updateMetrics(msg);
       }
     } catch {
       // not JSON, ignore
     }
   });
 
-  // User mic level → show listening state when user speaks
   r.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
-    const userSpeaking = speakers.some(s => s.isLocal);
+    const userSpeaking  = speakers.some(s => s.isLocal);
     const agentSpeaking = speakers.some(s => isAgent(s));
 
     if (agentSpeaking) {
@@ -132,7 +156,6 @@ function bindRoomEvents(r) {
 }
 
 function bindAgentEvents(participant) {
-  // Listen for agent attribute changes (transcripts via metadata)
   participant.on(ParticipantEvent.AttributesChanged, (changed) => {
     if (changed.transcript) {
       appendMessage('assistant', changed.transcript);
@@ -141,8 +164,44 @@ function bindAgentEvents(participant) {
 }
 
 function isAgent(participant) {
-  // LiveKit agents join with a name; heuristic: non-local participant
   return participant instanceof RemoteParticipant;
+}
+
+// ── Metrics ───────────────────────────────────────────────────
+function updateMetrics(m) {
+  setText('mEouDelay',        m.eou_delay_ms       != null ? `${m.eou_delay_ms}ms`       : '—');
+  setText('mTranscriptDelay', m.transcript_delay_ms != null ? `${m.transcript_delay_ms}ms` : '—');
+  setText('mLlmTtft',        m.llm_ttft_ms        != null ? `${m.llm_ttft_ms}ms`        : '—');
+  setText('mTtsTtfb',        m.tts_ttfb_ms        != null ? `${m.tts_ttfb_ms}ms`        : '—');
+  setText('mTokens',         m.llm_tokens         != null ? m.llm_tokens                : '—');
+  setText('mTps',            m.llm_tps            != null ? `${m.llm_tps}`              : '—');
+  setText('mModel',          m.model              != null ? shortModel(m.model)         : '—');
+
+  // History row
+  const row = document.createElement('div');
+  row.className = 'history-row' + (m.racing ? ' racing' : '');
+  const mode = m.racing ? '⚡ racing' : 'single';
+  const eou  = m.eou_delay_ms  != null ? `${m.eou_delay_ms}ms`  : '?';
+  const ttft = m.llm_ttft_ms   != null ? `${m.llm_ttft_ms}ms`   : '?';
+  const ttfb = m.tts_ttfb_ms   != null ? `${m.tts_ttfb_ms}ms`   : '?';
+  const mdl  = m.model         != null ? shortModel(m.model)     : '?';
+  row.innerHTML = `<span class="h-mode">${mode}</span><span class="h-model">${mdl}</span><span>EOU ${eou}</span><span>TTFT ${ttft}</span><span>TTFB ${ttfb}</span>`;
+  metricsHistory.prepend(row);
+
+  // Keep last 20 rows
+  while (metricsHistory.children.length > 20) {
+    metricsHistory.removeChild(metricsHistory.lastChild);
+  }
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// Shorten e.g. "gemini-2.0-flash-lite" → "2.0 flash-lite"
+function shortModel(name) {
+  return name.replace('gemini-', '').replace('-preview', '');
 }
 
 // ── UI helpers ────────────────────────────────────────────────

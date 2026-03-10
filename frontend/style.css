@@ -212,3 +212,162 @@ main {
 }
 .msg.user .msg-meta  { color: #9090c0; }
 .msg.assistant .msg-meta { color: #70a090; }
+
+/* ── Racing toggle ── */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 18px;
+  width: 100%;
+}
+.toggle-label {
+  font-size: 0.9rem;
+  color: var(--text);
+  flex: 1;
+}
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+.toggle-switch input { display: none; }
+.toggle-track {
+  display: block;
+  width: 44px;
+  height: 24px;
+  background: #2a2a3a;
+  border-radius: 12px;
+  position: relative;
+  transition: background 0.2s;
+}
+.toggle-switch input:checked + .toggle-track { background: var(--accent); }
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.toggle-switch input:checked + .toggle-track .toggle-thumb { transform: translateX(20px); }
+.toggle-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  min-width: 28px;
+  text-align: right;
+}
+.toggle-badge.on { color: var(--accent); }
+.toggle-switch input:disabled + .toggle-track { opacity: 0.35; cursor: not-allowed; }
+.toggle-row:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Metrics panel ── */
+.metrics-panel {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.metrics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.metrics-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.metrics-mode {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #1a1a2a;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.metrics-mode.racing { color: var(--accent); background: rgba(124,111,247,0.12); }
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.metric-card {
+  background: #0d0d14;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.metric-card.highlight { border-color: rgba(124,111,247,0.4); }
+.metric-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.metric-card.highlight .metric-value { color: var(--accent); }
+.metric-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Metrics history ── */
+.metrics-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.metrics-history:empty::before {
+  content: 'No turns yet';
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 8px 0;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: #0d0d14;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.history-row.racing { border-left: 2px solid var(--accent); }
+.h-mode {
+  min-width: 68px;
+  font-weight: 600;
+  color: var(--text);
+}
+.history-row.racing .h-mode { color: var(--accent); }
+.h-model {
+  font-size: 0.7rem;
+  color: #8888aa;
+  min-width: 80px;
+}
+.metric-card.model-card .metric-value {
+  font-size: 0.88rem;
+  color: var(--muted);
+  letter-spacing: 0.2px;
+}

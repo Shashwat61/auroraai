@@ -46,7 +46,7 @@ async def get_token():
         AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
         .with_identity(participant)
         .with_name(participant)
-        .with_grants(VideoGrants(room_join=True, room=room_name))
+        .with_grants(VideoGrants(room_join=True, room=room_name, can_update_own_metadata=True))
         .with_room_config(
             RoomConfiguration(
                 agents=[RoomAgentDispatch(agent_name=AGENT_NAME)],

@@ -36,6 +36,57 @@
         <span></span><span></span><span></span><span></span><span></span>
       </div>
 
+      <!-- Racing toggle -->
+      <div class="toggle-row" id="toggleRow">
+        <span class="toggle-label">LLM Racing</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="racingToggle" />
+          <span class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </span>
+        </label>
+        <span class="toggle-badge" id="racingBadge">OFF</span>
+      </div>
+
+      <!-- Metrics panel -->
+      <div class="metrics-panel" id="metricsPanel">
+        <div class="metrics-header">
+          <span class="metrics-title">Latency Metrics</span>
+          <span class="metrics-mode" id="metricsMode">single model</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-value" id="mEouDelay">—</div>
+            <div class="metric-label">EOU delay</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="mTranscriptDelay">—</div>
+            <div class="metric-label">Transcript delay</div>
+          </div>
+          <div class="metric-card highlight">
+            <div class="metric-value" id="mLlmTtft">—</div>
+            <div class="metric-label">LLM TTFT</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="mTtsTtfb">—</div>
+            <div class="metric-label">TTS TTFB</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="mTokens">—</div>
+            <div class="metric-label">Tokens</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" id="mTps">—</div>
+            <div class="metric-label">Tok/s</div>
+          </div>
+          <div class="metric-card model-card" style="grid-column: span 3;">
+            <div class="metric-value" id="mModel">—</div>
+            <div class="metric-label">Model used</div>
+          </div>
+        </div>
+        <div class="metrics-history" id="metricsHistory"></div>
+      </div>
+
       <!-- Transcript -->
       <section id="transcriptSection" class="transcript-section hidden">
         <h2>Conversation</h2>
