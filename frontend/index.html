@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurora — Voice Agent</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Aurora</h1>
+      <p class="subtitle">Voice AI Agent</p>
+    </header>
+
+    <main>
+      <div class="orb-wrap">
+        <button id="callBtn" class="orb idle" aria-label="Start call">
+          <svg class="icon mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+          <svg class="icon stop-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="5" y="5" width="14" height="14" rx="2"/>
+          </svg>
+        </button>
+        <div class="ripple" id="ripple"></div>
+      </div>
+
+      <p id="statusText" class="status-text">Click to start a call</p>
+
+      <!-- Agent speaking indicator -->
+      <div id="speakingIndicator" class="speaking-indicator hidden">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- Transcript -->
+      <section id="transcriptSection" class="transcript-section hidden">
+        <h2>Conversation</h2>
+        <div id="transcript" class="transcript"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- LiveKit JS SDK via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

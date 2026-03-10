@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "aurora-token-server",
+      "runtimeExecutable": "/Users/shashwat/Desktop/projects/aurora/.venv/bin/uvicorn",
+      "runtimeArgs": ["token_server:app", "--reload", "--port", "8001"],
+      "port": 8001
+    }
+  ]
+}
