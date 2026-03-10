@@ -1,8 +1,8 @@
 # Aurora
 
-A low-latency voice AI agent built with [LiveKit Agents](https://docs.livekit.io/agents/). Aurora races multiple Gemini models in parallel and uses whichever responds first, reducing perceived latency.
+A low-latency voice AI agent built with [LiveKit Agents](https://docs.livekit.io/agents/). Aurora supports two inference modes — single model and multi-model racing — switchable live from the browser without restarting the call.
 
-**Stack:** ElevenLabs STT + TTS · Google Gemini (multi-model racing) · Silero VAD · LiveKit Cloud
+**Stack:** ElevenLabs STT + TTS · Google Gemini · Silero VAD · LiveKit Cloud
 
 ---
 
@@ -67,19 +67,43 @@ uv run uvicorn token_server:app --reload --port 8001
 uv run python agent.py dev
 ```
 
-Then open [http://localhost:8001](http://localhost:8001) in your browser and click **Connect**.
+Then open [http://localhost:8001](http://localhost:8001) in your browser and click the orb to start a call.
 
 ---
 
 ## How it works
 
-Each time the user finishes speaking, Aurora fires LLM requests to three Gemini models simultaneously:
+### Inference modes
 
+Aurora supports two modes, toggled live from the UI during a call:
+
+**Single model (default, racing OFF)**
+Uses `gemini-2.0-flash-lite` exclusively. Straightforward and consistent.
+
+**Multi-model racing (racing ON)**
+Fires LLM requests to all three Gemini models simultaneously on every turn:
 - `gemini-2.0-flash-lite` — fastest, cheapest
 - `gemini-2.5-flash` — latest generation
 - `gemini-2.0-flash` — baseline
 
-Whichever model returns its first token first wins; the others are cancelled immediately. The winner's full response is streamed to ElevenLabs TTS. The agent logs the winning model and its time-to-first-token (TTFT) on every turn, along with TTS/STT/EOU latency metrics from the LiveKit metrics pipeline.
+Whichever returns its first token first wins; the other two are cancelled immediately. The winner's full response is streamed to ElevenLabs TTS.
+
+The racing toggle is only active during a connected call — it's disabled before connecting and after hanging up, since the agent receives mode changes via LiveKit participant attributes which require an active session.
+
+### Metrics
+
+Every turn publishes a real-time metrics packet to the frontend via LiveKit data messages, showing:
+
+| Metric | Description |
+|---|---|
+| **EOU delay** | Time from end of user speech to turn-end decision |
+| **Transcript delay** | Time to receive final STT transcript |
+| **LLM TTFT** | Time to first token from the winning model |
+| **TTS TTFB** | Time to first byte of synthesised audio |
+| **Tokens / Tok/s** | Output token count and generation speed |
+| **Model used** | Which model responded (winner in racing, fixed model in single) |
+
+A turn history log shows the last 20 turns with mode and latency side-by-side, making it easy to compare single vs racing performance.
 
 ---
 
@@ -87,12 +111,12 @@ Whichever model returns its first token first wins; the others are cancelled imm
 
 ```
 aurora/
-├── agent.py          # LiveKit agent — multi-model racing via llm_node override
+├── agent.py          # LiveKit agent — llm_node override, racing logic, metrics
 ├── token_server.py   # FastAPI server — mints JWTs, serves frontend/
 ├── frontend/
-│   ├── index.html
+│   ├── index.html    # UI — orb, racing toggle, metrics panel, transcript
 │   ├── style.css
-│   └── app.js
+│   └── app.js        # LiveKit JS SDK, toggle → setAttributes, metrics rendering
 ├── .env.example      # Copy to .env and fill in credentials
 └── pyproject.toml
 ```
